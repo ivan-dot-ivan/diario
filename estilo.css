@@ -60,6 +60,16 @@ p { margin: 8px 0; }
 }
 .principal small { display: block; font-size: 15px; font-weight: 400; opacity: .95; margin-top: 4px; }
 .principal.hecho { background: var(--ok); }
+.rapido {
+  display: grid; grid-template-columns: auto 1fr 1fr 1fr; gap: 8px; align-items: center; margin-top: 12px;
+  background: var(--tarjeta); border: 1px solid var(--linea); border-radius: var(--radio); padding: 10px 10px 10px 14px;
+}
+.rapido span { font-size: 17px; font-weight: 600; padding-right: 4px; }
+.rapido button {
+  border: 1.5px solid var(--linea); background: transparent; color: var(--tinta); border-radius: 10px;
+  padding: 14px 4px; font-size: 16px; font-weight: 600; font-family: inherit;
+}
+.rapido button:active { background: var(--elegido); color: var(--elegido-tinta); border-color: var(--elegido); }
 .rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
 .boton-grande {
   background: var(--tarjeta); color: var(--tinta); border: 1px solid var(--linea);

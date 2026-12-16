@@ -8,7 +8,7 @@
  */
 'use strict';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const K = { entradas: 'diario.entradas.v1', ajustes: 'diario.ajustes.v1' };
 
 // ---------------------------------------------------------------- almacenamiento
@@ -156,6 +156,16 @@ const FORMULARIOS = {
       { id: 'nota', tipo: 'texto', etiqueta: 'Algo más', opcional: true },
     ],
   },
+  hinchazon: {
+    titulo: 'Hinchazón', icono: '🎈',
+    campos: [
+      { id: 'fecha', tipo: 'fecha', etiqueta: 'Día' },
+      { id: 'hora', tipo: 'hora', etiqueta: 'Hora' },
+      { id: 'intensidad', tipo: 'unica', etiqueta: 'Cuánta',
+        opciones: [[1, 'Leve'], [2, 'Media'], [3, 'Fuerte']] },
+      { id: 'nota', tipo: 'texto', etiqueta: 'Algo más', opcional: true },
+    ],
+  },
   peso: {
     titulo: 'Peso', icono: '⚖️',
     campos: [
@@ -251,6 +261,7 @@ function resumen(e) {
     case 'deposicion': return `Deposición · Bristol ${d.bristol ?? '–'}` + (d.extras && d.extras.includes('dolor') ? ' · con dolor' : '');
     case 'toma': return `Tomó ${(d.medicamento || []).join(', ') || '–'}` + (d.dosis ? ` (${d.dosis})` : '');
     case 'comida': return `Probó ${d.alimento || '–'}` + (d.reaccion ? ` · ${etiquetaDe(FORMULARIOS.comida.campos.find(c => c.id === 'reaccion'), d.reaccion).toLowerCase()}` : '');
+    case 'hinchazon': return `Hinchazón ${etiquetaDe(FORMULARIOS.hinchazon.campos.find(c => c.id === 'intensidad'), d.intensidad).toString().toLowerCase()}`;
     case 'peso': return `Peso ${d.kg == null ? '–' : String(d.kg).replace('.', ',')} kg`;
     default: return e.tipo;
   }
@@ -283,6 +294,11 @@ function pintarInicio() {
       ${parte ? '✓ Parte de la noche hecho' : '🌙 Parte de la noche'}
       <small>${parte ? 'Toca para revisarlo' : `${fechaBonita(dia)} · 30 segundos`}</small>
     </button>
+    <div class="rapido">
+      <span>🎈 Hinchazón</span>
+      ${FORMULARIOS.hinchazon.campos.find(c => c.id === 'intensidad').opciones.map(([n, txt]) =>
+        `<button data-hinchazon="${n}">${txt}</button>`).join('')}
+    </div>
     <div class="rejilla">
       ${['cefalea', 'deposicion', 'toma', 'comida', 'peso'].map(t =>
         `<button class="boton-grande" data-nuevo="${t}"><span>${FORMULARIOS[t].icono}</span>${FORMULARIOS[t].titulo}</button>`).join('')}
@@ -295,11 +311,24 @@ function pintarInicio() {
   document.getElementById('parte').addEventListener('click', () =>
     ir(parte ? 'editar/' + parte.id : 'nuevo/noche'));
   $vista.querySelectorAll('[data-nuevo]').forEach(b => b.addEventListener('click', () => ir('nuevo/' + b.dataset.nuevo)));
+  $vista.querySelectorAll('[data-hinchazon]').forEach(b => b.addEventListener('click', () => apuntarHinchazon(Number(b.dataset.hinchazon), b.textContent)));
   document.getElementById('ir-historial').addEventListener('click', () => ir('historial'));
   document.getElementById('ir-ajustes2').addEventListener('click', () => ir('ajustes'));
   const a = document.getElementById('ir-ajustes');
   if (a) a.addEventListener('click', () => ir('ajustes'));
   enlazarLista();
+}
+
+// Hinchazón con un solo toque: se guarda al momento con la hora de ahora. Para corregirla o
+// borrarla, se toca en la lista de «Hoy». Un segundo toque seguido (menos de 3 s) no duplica.
+let ultimoToque = 0;
+function apuntarHinchazon(n, texto) {
+  if (Date.now() - ultimoToque < 3000) return;
+  ultimoToque = Date.now();
+  if (navigator.vibrate) navigator.vibrate(40);
+  guardarEntrada('hinchazon', { fecha: hoy(), hora: horaLocal(new Date()), intensidad: n, nota: '' }, null);
+  avisar(`✓ Hinchazón ${texto.toLowerCase()} apuntada a las ${horaLocal(new Date())}`);
+  pintarInicio();
 }
 
 // ---------------------------------------------------------------- formulario
