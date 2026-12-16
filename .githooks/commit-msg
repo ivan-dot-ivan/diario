@@ -1,0 +1,15 @@
+#!/bin/sh
+# El mensaje de commit también acaba en GitHub: mismas reglas de contenido que pre-commit.
+. "$(git rev-parse --show-toplevel)/.githooks/comun.sh"
+
+PERSONALES=$(terminos_locales) || exit 1
+msg=$(grep -v '^#' "$1")
+if printf '%s' "$msg" | grep -q -i -E "$PERSONALES"; then
+  echo "BLOQUEADO: el mensaje de commit contiene un término personal (nombre, apellido o cuenta)" >&2
+  exit 1
+fi
+if printf '%s' "$msg" | grep -q -i -E "$GENERICAS"; then
+  echo "BLOQUEADO: el mensaje de commit contiene diagnóstico, ferritina o analítica" >&2
+  exit 1
+fi
+exit 0

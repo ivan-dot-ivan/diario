@@ -1,0 +1,4 @@
+bloqueo.local
+.env
+*.jsonl
+node_modules/

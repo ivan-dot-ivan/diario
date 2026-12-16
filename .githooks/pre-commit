@@ -1,0 +1,36 @@
+#!/bin/sh
+# Este repositorio es PÚBLICO (GitHub Pages): solo código genérico. Bloquea el commit si entra
+# un fichero de datos, la configuración personal o un contenido con términos personales
+# (bloqueo.local: nombres, cuentas y medicación concreta).
+. "$(git rev-parse --show-toplevel)/.githooks/comun.sh"
+
+PERSONALES=$(terminos_locales) || exit 1
+
+ficheros=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$ficheros" ] && exit 0
+
+marcas=$(echo "$ficheros" | while IFS= read -r f; do
+  case "$f" in
+    *.zip|*.json|*.jsonl|*.csv|*.7z|*.db|*.sqlite|*.pdf|*.ZIP|*.JSON|*.CSV|*.PDF)
+      echo "BLOQUEADO: $f es un fichero de datos" >&2; echo x ;;
+    .env|*/.env|bloqueo.local)
+      echo "BLOQUEADO: $f es configuración personal" >&2; echo x ;;
+  esac
+  if echo "$f" | grep -q -i -E "$PERSONALES"; then
+    echo "BLOQUEADO: el nombre de $f contiene un término personal" >&2; echo x
+  fi
+  case "$f" in .githooks/*|*.png|*.ico) continue ;; esac
+  contenido=$(git show ":$f" 2>/dev/null)
+  if printf '%s' "$contenido" | grep -a -q -i -E "$PERSONALES"; then
+    echo "BLOQUEADO: $f contiene un término personal (nombre, cuenta o medicación concreta)" >&2; echo x
+  fi
+  if printf '%s' "$contenido" | grep -a -q -i -E "$GENERICAS"; then
+    echo "BLOQUEADO: $f contiene diagnóstico, ferritina o analítica" >&2; echo x
+  fi
+done)
+if [ -n "$marcas" ]; then
+  echo "" >&2
+  echo "Commit cancelado. Saca esos ficheros con: git restore --staged <fichero>" >&2
+  exit 1
+fi
+exit 0
