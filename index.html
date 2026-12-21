@@ -7,7 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
-  <meta name="theme-color" content="#2f4a44">
+  <meta name="theme-color" content="#FFFBF7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141826" media="(prefers-color-scheme: dark)">
   <title>Diario</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icono-192.png">
@@ -16,11 +17,17 @@
 </head>
 <body>
   <header class="barra">
-    <button class="atras" id="atras" aria-label="Volver" hidden>‹</button>
-    <h1 id="titulo">Diario</h1>
+    <button class="atras" id="atras" aria-label="Volver" hidden></button>
+    <div class="titulos"><small id="subtitulo"></small><h1 id="titulo">Diario</h1></div>
     <span class="estado" id="estado" role="status"></span>
   </header>
   <main id="vista" tabindex="-1"></main>
+  <nav class="pestanas" id="pestanas" aria-label="Secciones">
+    <button data-pestana="inicio"><span data-ic="inicio"></span>Inicio</button>
+    <button data-pestana="datos"><span data-ic="datos"></span>Mis datos</button>
+    <button data-pestana="historial"><span data-ic="calendario"></span>Historial</button>
+    <button data-pestana="ajustes"><span data-ic="ajustes"></span>Ajustes</button>
+  </nav>
   <div class="aviso" id="aviso" role="alert" hidden></div>
   <script src="app.js"></script>
 </body>

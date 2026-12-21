@@ -8,8 +8,31 @@
  */
 'use strict';
 
-const VERSION = '1.3.0';
+const VERSION = '1.4.0';
 const K = { entradas: 'diario.entradas.v1', ajustes: 'diario.ajustes.v1' };
+
+// Iconos de línea de Tabler Icons (MIT, © Paweł Kuna, https://tabler.io/icons).
+const ICONOS = {
+ "luna": "<path d=\"M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z\" />",
+ "estrellas": "<path d=\"M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z\" /> <path d=\"M17 4a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2\" /> <path d=\"M19 11h2m-1 -1v2\" />",
+ "globo": "<path d=\"M14 8a2 2 0 0 0 -2 -2\" /> <path d=\"M6 8a6 6 0 1 1 12 0c0 4.97 -2.686 9 -6 9s-6 -4.03 -6 -9\" /> <path d=\"M12 17v1a2 2 0 0 1 -2 2h-3a2 2 0 0 0 -2 2\" />",
+ "cabeza": "<path d=\"M15.5 13a3.5 3.5 0 0 0 -3.5 3.5v1a3.5 3.5 0 0 0 7 0v-1.8\" /> <path d=\"M8.5 13a3.5 3.5 0 0 1 3.5 3.5v1a3.5 3.5 0 0 1 -7 0v-1.8\" /> <path d=\"M17.5 16a3.5 3.5 0 0 0 0 -7h-.5\" /> <path d=\"M19 9.3v-2.8a3.5 3.5 0 0 0 -7 0\" /> <path d=\"M6.5 16a3.5 3.5 0 0 1 0 -7h.5\" /> <path d=\"M5 9.3v-2.8a3.5 3.5 0 0 1 7 0v10\" />",
+ "gota": "<path d=\"M7.502 19.423c2.602 2.105 6.395 2.105 8.996 0c2.602 -2.105 3.262 -5.708 1.566 -8.546l-4.89 -7.26c-.42 -.625 -1.287 -.803 -1.936 -.397a1.376 1.376 0 0 0 -.41 .397l-4.893 7.26c-1.695 2.838 -1.035 6.441 1.567 8.546z\" />",
+ "pastilla": "<path d=\"M4.5 12.5l8 -8a4.94 4.94 0 0 1 7 7l-8 8a4.94 4.94 0 0 1 -7 -7\" /> <path d=\"M8.5 8.5l7 7\" />",
+ "comida": "<path d=\"M4 11h16a1 1 0 0 1 1 1v.5c0 1.5 -2.517 5.573 -4 6.5v1a1 1 0 0 1 -1 1h-8a1 1 0 0 1 -1 -1v-1c-1.687 -1.054 -4 -5 -4 -6.5v-.5a1 1 0 0 1 1 -1z\" /> <path d=\"M18.5 11c.351 -1.017 .426 -2.236 .5 -3.714v-1.286h-2.256c-2.83 0 -4.616 .804 -5.64 2.076\" /> <path d=\"M5.255 11.008a12.204 12.204 0 0 1 -.255 -2.008v-1h1.755c.98 0 1.801 .124 2.479 .35\" /> <path d=\"M8 8l1 -4l4 2.5\" /> <path d=\"M13 11v-.5a2.5 2.5 0 1 0 -5 0v.5\" />",
+ "peso": "<path d=\"M7 20l10 0\" /> <path d=\"M6 6l6 -1l6 1\" /> <path d=\"M12 3l0 17\" /> <path d=\"M9 12l-3 -6l-3 6a3 3 0 0 0 6 0\" /> <path d=\"M21 12l-3 -6l-3 6a3 3 0 0 0 6 0\" />",
+ "inicio": "<path d=\"M5 12l-2 0l9 -9l9 9l-2 0\" /> <path d=\"M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7\" /> <path d=\"M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6\" />",
+ "datos": "<path d=\"M3 3v18h18\" /> <path d=\"M9 9m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /> <path d=\"M19 7m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /> <path d=\"M14 15m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" /> <path d=\"M10.16 10.62l2.34 2.88\" /> <path d=\"M15.088 13.328l2.837 -4.586\" />",
+ "calendario": "<path d=\"M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z\" /> <path d=\"M16 3v4\" /> <path d=\"M8 3v4\" /> <path d=\"M4 11h16\" /> <path d=\"M11 15h1\" /> <path d=\"M12 15v3\" />",
+ "ajustes": "<path d=\"M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z\" /> <path d=\"M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0\" />",
+ "atras": "<path d=\"M15 6l-6 6l6 6\" />",
+ "hecho": "<path d=\"M5 12l5 5l10 -10\" />",
+ "informe": "<path d=\"M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2\" /> <path d=\"M9 3m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z\" /> <path d=\"M9 12h6\" /> <path d=\"M9 16h6\" />",
+ "nube": "<path d=\"M11 18.004h-4.343c-2.572 -.004 -4.657 -2.011 -4.657 -4.487c0 -2.475 2.085 -4.482 4.657 -4.482c.393 -1.762 1.794 -3.2 3.675 -3.773c1.88 -.572 3.956 -.193 5.444 1c1.488 1.19 2.162 3.007 1.77 4.769h.99c1.388 0 2.585 .82 3.138 2.007\" /> <path d=\"M15 19l2 2l4 -4\" />",
+ "sinred": "<path d=\"M9.58 5.548c.24 -.11 .492 -.207 .752 -.286c1.88 -.572 3.956 -.193 5.444 1c1.488 1.19 2.162 3.007 1.77 4.769h.99c1.913 0 3.464 1.56 3.464 3.486c0 .957 -.383 1.824 -1.003 2.454m-2.997 1.033h-11.343c-2.572 -.004 -4.657 -2.011 -4.657 -4.487c0 -2.475 2.085 -4.482 4.657 -4.482c.13 -.582 .37 -1.128 .7 -1.62\" /> <path d=\"M3 3l18 18\" />",
+ "sol": "<path d=\"M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0\" /> <path d=\"M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7\" />"
+};
+const icono = (n, clase = '') => `<svg class="ic ${clase}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS[n]}</svg>`;
 
 // ---------------------------------------------------------------- almacenamiento
 
@@ -64,7 +87,7 @@ const NADA_A_PEOR = ['nada', 'el peor'];
 
 const FORMULARIOS = {
   noche: {
-    titulo: 'Parte de la noche', icono: '🌙',
+    titulo: 'Parte de la noche', icono: 'luna',
     campos: [
       { id: 'fecha', tipo: 'fecha', etiqueta: 'Día' },
       { id: 'dolor', tipo: 'escala', etiqueta: 'Dolor general hoy', min: 0, max: 10, extremos: NADA_A_PEOR },
@@ -85,7 +108,7 @@ const FORMULARIOS = {
     ],
   },
   cefalea: {
-    titulo: 'Dolor de cabeza', icono: '🤕',
+    titulo: 'Dolor de cabeza', icono: 'cabeza',
     campos: [
       { id: 'fecha', tipo: 'fecha', etiqueta: 'Día' },
       { id: 'inicio', tipo: 'hora', etiqueta: 'Empezó a las' },
@@ -107,7 +130,7 @@ const FORMULARIOS = {
     ],
   },
   deposicion: {
-    titulo: 'Deposición', icono: '🚽',
+    titulo: 'Deposición', icono: 'gota',
     campos: [
       { id: 'fecha', tipo: 'fecha', etiqueta: 'Día' },
       { id: 'hora', tipo: 'hora', etiqueta: 'Hora' },
@@ -124,7 +147,7 @@ const FORMULARIOS = {
     ],
   },
   toma: {
-    titulo: 'Tomé algo', icono: '💊',
+    titulo: 'Tomé algo', icono: 'pastilla',
     campos: [
       { id: 'fecha', tipo: 'fecha', etiqueta: 'Día' },
       { id: 'hora', tipo: 'hora', etiqueta: 'Hora' },
@@ -136,7 +159,7 @@ const FORMULARIOS = {
     ],
   },
   comida: {
-    titulo: 'Comida', icono: '🍽️',
+    titulo: 'Comida', icono: 'comida',
     campos: [
       { id: 'fecha', tipo: 'fecha', etiqueta: 'Día' },
       { id: 'hora', tipo: 'hora', etiqueta: 'Hora' },
@@ -154,7 +177,7 @@ const FORMULARIOS = {
     ],
   },
   hinchazon: {
-    titulo: 'Hinchazón', icono: '🎈',
+    titulo: 'Hinchazón', icono: 'globo',
     campos: [
       { id: 'fecha', tipo: 'fecha', etiqueta: 'Día' },
       { id: 'hora', tipo: 'hora', etiqueta: 'Hora' },
@@ -164,7 +187,7 @@ const FORMULARIOS = {
     ],
   },
   peso: {
-    titulo: 'Peso', icono: '⚖️',
+    titulo: 'Peso', icono: 'peso',
     campos: [
       { id: 'fecha', tipo: 'fecha', etiqueta: 'Día' },
       { id: 'hora', tipo: 'hora', etiqueta: 'Hora' },
@@ -211,13 +234,40 @@ function avisar(texto, ms = 2600) {
   temporizadorAviso = setTimeout(() => { $aviso.hidden = true; }, ms);
 }
 
-function pantalla(titulo, html, conAtras = true) {
+// Las cuatro pantallas de la barra de abajo (inicio, datos, historial, ajustes) no llevan «volver»;
+// el resto (formularios, hoja para el médico) sí, y tapan la barra.
+const PESTANAS = ['inicio', 'datos', 'historial', 'ajustes'];
+const $pestanas = document.getElementById('pestanas');
+const $subtitulo = document.getElementById('subtitulo');
+$atras.innerHTML = icono('atras');
+$pestanas.querySelectorAll('[data-ic]').forEach(s => { s.outerHTML = icono(s.dataset.ic); });
+let pestanaActual = 'inicio';
+
+function pantalla(titulo, html, pestana = null, subtitulo = '') {
   $titulo.textContent = titulo;
-  $atras.hidden = !conAtras;
+  $subtitulo.textContent = subtitulo;
+  $atras.hidden = !!pestana;
+  $pestanas.hidden = !pestana;
+  document.body.classList.toggle('con-pestanas', !!pestana);
+  if (pestana) {
+    pestanaActual = pestana;
+    $pestanas.querySelectorAll('button').forEach(b => b.setAttribute('aria-current', b.dataset.pestana === pestana ? 'page' : 'false'));
+  }
   $vista.innerHTML = html;
   window.scrollTo(0, 0);
 }
 $atras.addEventListener('click', () => history.back());
+// Desde inicio, una pestaña se apila (atrás vuelve a inicio); entre las demás, se sustituye.
+$pestanas.addEventListener('click', e => {
+  const b = e.target.closest('[data-pestana]');
+  if (!b || b.dataset.pestana === pestanaActual) return;
+  if (b.dataset.pestana === 'inicio') return history.back();
+  ir(b.dataset.pestana, pestanaActual !== 'inicio');
+});
+function saludo() {
+  const h = new Date().getHours();
+  return h < 6 || h >= 21 ? 'Buenas noches' : h < 14 ? 'Buenos días' : 'Buenas tardes';
+}
 
 // Navegación con el botón atrás de Android: cada pantalla es un estado del historial.
 function ir(ruta, reemplazar = false) {
@@ -269,7 +319,7 @@ function horaDe(e) { return e.datos.inicio || e.datos.hora || ''; }
 
 function itemLista(e) {
   return `<li data-id="${esc(e.id)}"><span class="hora">${esc(horaDe(e))}</span>` +
-    `<span class="txt">${FORMULARIOS[e.tipo].icono} ${esc(resumen(e))}</span>` +
+    `<span class="mini-ic cat-${e.tipo}">${icono(FORMULARIOS[e.tipo].icono)}</span><span class="txt">${esc(resumen(e))}</span>` +
     (e.sinc ? '' : '<span class="pend">sin enviar</span>') + '</li>';
 }
 function enlazarLista() {
@@ -287,33 +337,37 @@ function pintarInicio() {
   const deHoy = vivas().filter(e => e.datos.fecha === hoy())
     .sort((a, b) => horaDe(b).localeCompare(horaDe(a)));
   const sinConfigurar = !ajustes.url || !ajustes.clave;
-  pantalla('Diario', `
-    ${sinConfigurar ? `<div class="caja alerta"><p><b>Falta conectar con Drive.</b> Lo que apuntes se guarda en el móvil y se enviará cuando esté configurado.</p><button class="btn" id="ir-ajustes">Configurar</button></div><h2>&nbsp;</h2>` : ''}
-    <button class="principal ${parte ? 'hecho' : ''}" id="parte">
-      ${parte ? '✓ Parte de la noche hecho' : '🌙 Parte de la noche'}
-      <small>${parte ? 'Toca para revisarlo' : `${fechaBonita(dia)} · 30 segundos`}</small>
+  const fechaLarga = (() => { const d = new Date(); return `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`; })();
+  pantalla(saludo(), `
+    ${sinConfigurar ? `<div class="caja alerta"><p><b>Falta conectar con Drive.</b> Lo que apuntes se guarda en el móvil y se enviará cuando esté configurado.</p><button class="btn" id="ir-ajustes">Configurar</button></div>` : ''}
+    <button class="principal cat-noche ${parte ? 'hecho' : ''}" id="parte">
+      <span class="burbuja">${icono(parte ? 'hecho' : 'estrellas')}</span>
+      <span><b>${parte ? 'Parte de la noche hecho' : 'Parte de la noche'}</b>
+      <small>${parte ? 'Toca para revisarlo' : `${fechaBonita(dia)} · 30 segundos`}</small></span>
     </button>
-    <div class="rapido">
-      <span>🎈 Hinchazón</span>
+    <div class="rapido cat-hinchazon">
+      <p class="rapido-tit">${icono('globo')}<span><b>Hinchazón</b><small>Toca cuánta notas ahora y queda apuntada</small></span></p>
+      <div class="rapido-botones">
       ${FORMULARIOS.hinchazon.campos.find(c => c.id === 'intensidad').opciones.map(([n, txt]) =>
-        `<button data-hinchazon="${n}">${txt}</button>`).join('')}
+        `<button data-hinchazon="${n}" class="nivel-${n}" aria-label="Hinchazón ${txt.toLowerCase()}">` +
+        `<span class="globos">${icono('globo', 'g' + n)}</span>` +
+        `<span class="barras">${[1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>` +
+        `<span class="nivel-txt">${txt}</span></button>`).join('')}
+      </div>
     </div>
     <div class="rejilla">
       ${['cefalea', 'deposicion', 'toma', 'comida', 'peso'].map(t =>
-        `<button class="boton-grande" data-nuevo="${t}"><span>${FORMULARIOS[t].icono}</span>${FORMULARIOS[t].titulo}</button>`).join('')}
-      <button class="boton-grande" id="ir-datos"><span>📊</span>Mis datos</button>
+        `<button class="boton-grande cat-${t}" data-nuevo="${t}">${icono(FORMULARIOS[t].icono)}${FORMULARIOS[t].titulo}</button>`).join('')}
+      <button class="boton-grande cat-datos" id="ir-datos">${icono('datos')}Mis datos</button>
     </div>
     <h2>Hoy</h2>
     ${deHoy.length ? `<ul class="lista">${deHoy.map(itemLista).join('')}</ul>` : '<p class="suave">Nada apuntado todavía.</p>'}
-    <div class="pie"><button class="btn" id="ir-historial">📅 Historial</button><button class="btn" id="ir-ajustes2">Ajustes</button></div>
-  `, false);
+  `, 'inicio', fechaLarga[0].toUpperCase() + fechaLarga.slice(1));
   document.getElementById('parte').addEventListener('click', () =>
     ir(parte ? 'editar/' + parte.id : 'nuevo/noche'));
   $vista.querySelectorAll('[data-nuevo]').forEach(b => b.addEventListener('click', () => ir('nuevo/' + b.dataset.nuevo)));
-  $vista.querySelectorAll('[data-hinchazon]').forEach(b => b.addEventListener('click', () => apuntarHinchazon(Number(b.dataset.hinchazon), b.textContent)));
-  document.getElementById('ir-historial').addEventListener('click', () => ir('historial'));
+  $vista.querySelectorAll('[data-hinchazon]').forEach(b => b.addEventListener('click', () => apuntarHinchazon(Number(b.dataset.hinchazon), b.querySelector('.nivel-txt').textContent)));
   document.getElementById('ir-datos').addEventListener('click', () => ir('datos'));
-  document.getElementById('ir-ajustes2').addEventListener('click', () => ir('ajustes'));
   const a = document.getElementById('ir-ajustes');
   if (a) a.addEventListener('click', () => ir('ajustes'));
   enlazarLista();
@@ -485,7 +539,7 @@ function pintarHistorial() {
   const dias = Object.keys(porDia).sort().reverse().slice(0, 60);
   pantalla('Historial', dias.length ? dias.map(f =>
     `<h2>${esc(fechaBonita(f))}</h2><ul class="lista">${porDia[f].sort((a, b) => horaDe(a).localeCompare(horaDe(b))).map(itemLista).join('')}</ul>`
-  ).join('') : '<p class="suave">Todavía no hay nada.</p>');
+  ).join('') : '<p class="suave">Todavía no hay nada.</p>', 'historial');
   enlazarLista();
 }
 
@@ -618,8 +672,8 @@ function pintarDatos(mes) {
       <div><small>Días que tomó algo</small><b>${delMes.rescate}</b></div>
       <div><small>Días con tripa</small><b>${delMes.tripa}</b></div>
     </div>
-    <button class="btn ancho" id="ir-medico">📋 Para el médico · últimos 30 días</button>
-  `);
+    <button class="btn ancho con-ic" id="ir-medico">${icono('informe')} Para el médico · últimos 30 días</button>
+  `, 'datos');
   $vista.querySelectorAll('[data-mes]').forEach(b => b.addEventListener('click', () => ir('datos/' + b.dataset.mes, true)));
   document.getElementById('ir-medico').addEventListener('click', () => ir('medico'));
 }
@@ -678,7 +732,7 @@ function pintarAjustes() {
       <div class="fila"><button class="btn" id="a-probar" type="button">Probar conexión</button>
       <button class="btn" id="a-copia" type="button">Bajar copia</button></div></div>
     <div class="acciones"><button class="btn prim" id="a-guardar" type="button">Guardar ajustes</button></div>
-  `);
+  `, 'ajustes');
   const lista = id => document.getElementById(id).value.split('\n').map(s => s.trim()).filter(Boolean);
   const recoger = () => {
     const enlace = document.getElementById('a-enlace').value.trim();
