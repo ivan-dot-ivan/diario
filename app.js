@@ -8,7 +8,7 @@
  */
 'use strict';
 
-const VERSION = '1.5.0';
+const VERSION = '1.6.0';
 const K = { entradas: 'diario.entradas.v1', ajustes: 'diario.ajustes.v1' };
 
 // Iconos de línea de Tabler Icons (MIT, © Paweł Kuna, https://tabler.io/icons).
@@ -30,7 +30,9 @@ const ICONOS = {
  "informe": "<path d=\"M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2\" /> <path d=\"M9 3m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z\" /> <path d=\"M9 12h6\" /> <path d=\"M9 16h6\" />",
  "nube": "<path d=\"M11 18.004h-4.343c-2.572 -.004 -4.657 -2.011 -4.657 -4.487c0 -2.475 2.085 -4.482 4.657 -4.482c.393 -1.762 1.794 -3.2 3.675 -3.773c1.88 -.572 3.956 -.193 5.444 1c1.488 1.19 2.162 3.007 1.77 4.769h.99c1.388 0 2.585 .82 3.138 2.007\" /> <path d=\"M15 19l2 2l4 -4\" />",
  "sinred": "<path d=\"M9.58 5.548c.24 -.11 .492 -.207 .752 -.286c1.88 -.572 3.956 -.193 5.444 1c1.488 1.19 2.162 3.007 1.77 4.769h.99c1.913 0 3.464 1.56 3.464 3.486c0 .957 -.383 1.824 -1.003 2.454m-2.997 1.033h-11.343c-2.572 -.004 -4.657 -2.011 -4.657 -4.487c0 -2.475 2.085 -4.482 4.657 -4.482c.13 -.582 .37 -1.128 .7 -1.62\" /> <path d=\"M3 3l18 18\" />",
- "sol": "<path d=\"M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0\" /> <path d=\"M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7\" />"
+ "sol": "<path d=\"M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0\" /> <path d=\"M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7\" />",
+ "reloj": "<path d=\"M6 9a3 3 0 0 1 3 -3h6a3 3 0 0 1 3 3v6a3 3 0 0 1 -3 3h-6a3 3 0 0 1 -3 -3v-6z\" /> <path d=\"M9 18v3h6v-3\" /> <path d=\"M9 6v-3h6v3\" />",
+ "telegram": "<path d=\"M15 10l-4 4l6 6l4 -16l-18 7l4 2l2 6l3 -4\" />"
 };
 const icono = (n, clase = '') => `<svg class="ic ${clase}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS[n]}</svg>`;
 
@@ -169,7 +171,7 @@ const FORMULARIOS = {
         opciones: [['poca', 'Poca'], ['media', 'Media'], ['mucha', 'Mucha']] },
       { id: 'reaccion', tipo: 'unica', etiqueta: 'Cómo te sentó (en las 24 h siguientes)', opcional: true,
         ayuda: 'Puedes volver y ponerlo al día siguiente.',
-        opciones: [['nada', 'Bien'], ['leve', 'Algo'], ['moderada', 'Regular'], ['fuerte', 'Mal']] },
+        opciones: [['nada', 'Bien'], ['moderada', 'Regular'], ['fuerte', 'Mal']], antiguas: [['leve', 'Algo']] },
       { id: 'sintomas', tipo: 'multiple', etiqueta: 'Qué notaste', opcional: true,
         si: d => d.reaccion && d.reaccion !== 'nada',
         opciones: [['hinchazon', 'Hinchazón'], ['gases', 'Gases'], ['dolor', 'Dolor'], ['diarrea', 'Diarrea'],
@@ -289,13 +291,14 @@ function pintar(ruta) {
   if (nombre === 'datos') return pintarDatos(arg);
   if (nombre === 'medico') return pintarMedico();
   if (nombre === 'ajustes') return pintarAjustes();
+  if (nombre === 'samsung') return pintarSamsung();
   return pintarInicio();
 }
 
 // ---------------------------------------------------------------- resumen de una entrada
 
 const etiquetaDe = (campo, valor) => {
-  const o = (campo.opciones || []).find(x => String(x[0]) === String(valor));
+  const o = [...(campo.opciones || []), ...(campo.antiguas || [])].find(x => String(x[0]) === String(valor));
   return o ? o[1] : valor;
 };
 function resumen(e) {
@@ -357,6 +360,8 @@ function pintarInicio() {
       </div>
     </div>
     ${htmlSinReaccion()}
+    ${tocaSamsung() ? `<button class="tarea cat-reloj" id="ir-samsung"><span class="burbuja">${icono('reloj')}</span>
+      <span><b>Toca enviar los datos del reloj</b><small>Una vez al mes · unos 5 minutos</small></span></button>` : ''}
     <div class="rejilla">
       ${['cefalea', 'deposicion', 'toma', 'comida', 'peso'].map(t =>
         `<button class="boton-grande cat-${t}" data-nuevo="${t}">${icono(FORMULARIOS[t].icono)}${FORMULARIOS[t].titulo}</button>`).join('')}
@@ -370,6 +375,8 @@ function pintarInicio() {
   $vista.querySelectorAll('[data-nuevo]').forEach(b => b.addEventListener('click', () => ir('nuevo/' + b.dataset.nuevo)));
   $vista.querySelectorAll('[data-hinchazon]').forEach(b => b.addEventListener('click', () => apuntarHinchazon(Number(b.dataset.hinchazon), b.querySelector('.nivel-txt').textContent)));
   document.getElementById('ir-datos').addEventListener('click', () => ir('datos'));
+  const s = document.getElementById('ir-samsung');
+  if (s) s.addEventListener('click', () => ir('samsung'));
   $vista.querySelectorAll('[data-reaccion]').forEach(b => b.addEventListener('click', () => {
     const e = entradas.find(x => x.id === b.dataset.id);
     if (!e) return;
@@ -382,6 +389,41 @@ function pintarInicio() {
   const a = document.getElementById('ir-ajustes');
   if (a) a.addEventListener('click', () => ir('ajustes'));
   enlazarLista();
+}
+
+// Datos del reloj: Samsung Health no los pasa a Health Connect (VFC, estrés, temperatura,
+// puntuación de sueño), así que una vez al mes se descargan y se mandan por Telegram.
+// El primer aviso sale el día 1 del mes siguiente a instalar esta versión; después, a los 30 días
+// de «Ya lo he enviado». «Mañana» lo aplaza un día.
+if (!ajustes.samsungEnviado && !ajustes.samsungDesde) {
+  const d = new Date(); ajustes.samsungDesde = fechaLocal(new Date(d.getFullYear(), d.getMonth() + 1, 1)); guardarAjustes();
+}
+function tocaSamsung() {
+  const desde = ajustes.samsungEnviado ? sumarDias(ajustes.samsungEnviado, 30) : ajustes.samsungDesde;
+  return hoy() >= desde && !(ajustes.samsungAplazado && hoy() < ajustes.samsungAplazado);
+}
+function pintarSamsung() {
+  const paso = (n, tit, txt) => `<li class="paso"><span class="num">${n}</span><div><b>${tit}</b><p>${txt}</p></div></li>`;
+  pantalla('Datos del reloj', `
+    <p class="suave">Una vez al mes. Lo que el reloj mide de noche (variabilidad del pulso, estrés, temperatura) solo sale así.</p>
+    <ol class="pasos">
+      ${paso(1, 'Descárgalos', 'Abre <b>Samsung Health</b> › los tres puntos de arriba › <b>Ajustes</b> › baja hasta <b>Descargar datos personales</b> › <b>Descargar</b>. Si te pide la cuenta Samsung, entra. Espera a que diga que ha terminado.')}
+      ${paso(2, 'Comprímelos', 'Abre la app <b>Archivos</b> › <b>Descargas</b> › carpeta <b>Samsung Health</b>. En la carpeta de hoy, toca sus tres puntos › <b>Comprimir</b>. Sale un fichero que acaba en <b>.zip</b>.')}
+      ${paso(3, 'Envíalos', 'Mantén pulsado el <b>.zip</b> › <b>Compartir</b> › <b>Telegram</b> › <b>Iván</b>.')}
+    </ol>
+    <p class="suave">Si algún paso no aparece igual en tu móvil, mándale una captura a Iván.</p>
+    <div class="acciones">
+      <button class="btn" id="s-manana" type="button">Mañana</button>
+      <button class="btn prim" id="s-hecho" type="button">Ya lo he enviado</button>
+    </div>`);
+  document.getElementById('s-hecho').addEventListener('click', () => {
+    ajustes.samsungEnviado = hoy(); delete ajustes.samsungAplazado; guardarAjustes();
+    avisar('¡Gracias! Te lo recordaré dentro de un mes'); history.back();
+  });
+  document.getElementById('s-manana').addEventListener('click', () => {
+    ajustes.samsungAplazado = sumarDias(hoy(), 1); guardarAjustes();
+    avisar('Te lo recuerdo mañana'); history.back();
+  });
 }
 
 // Comidas de los últimos 3 días a las que les falta «cómo te sentó», pasadas 2 horas.
@@ -775,12 +817,15 @@ function pintarAjustes() {
     <div class="campo"><label for="a-rescate">Medicación puntual</label>
       <p class="ayuda">Una por línea: lo que tomas cuando duele algo.</p>
       <textarea id="a-rescate">${esc((ajustes.rescate || []).join('\n'))}</textarea></div>
+    <div class="caja"><p><b>Datos del reloj</b><br><span class="suave">${ajustes.samsungEnviado ? `Último envío: ${esc(fechaBonita(ajustes.samsungEnviado))}` : 'Todavía sin enviar desde la app'}</span></p>
+      <button class="btn" id="a-samsung" type="button">Cómo enviarlos</button></div>
     <div class="caja"><p>${pend ? `<b>${pend}</b> ${pend === 1 ? 'entrada pendiente' : 'entradas pendientes'} de enviar.` : 'Todo enviado.'}</p>
       <p class="suave">Versión ${VERSION}</p>
       <div class="fila"><button class="btn" id="a-probar" type="button">Probar conexión</button>
       <button class="btn" id="a-copia" type="button">Bajar copia</button></div></div>
     <div class="acciones"><button class="btn prim" id="a-guardar" type="button">Guardar ajustes</button></div>
   `, 'ajustes');
+  document.getElementById('a-samsung').addEventListener('click', () => ir('samsung'));
   const lista = id => document.getElementById(id).value.split('\n').map(s => s.trim()).filter(Boolean);
   const recoger = () => {
     const enlace = document.getElementById('a-enlace').value.trim();

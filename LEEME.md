@@ -13,6 +13,11 @@ Para que los datos sirvan para buscar patrones, la app pregunta lo que suele que
 la medicación de cada día dentro del propio parte si la lista está vacía (o «No tomo nada a
 diario») y «¿Para qué?» cuando una toma se marca como «Otro».
 
+Una vez al mes avisa en el inicio de que toca enviar los datos del reloj (lo que Samsung Health no
+pasa a Health Connect) y enseña los pasos: descargarlos, comprimirlos y mandarlos por Telegram.
+El primer aviso sale el día 1 del mes siguiente a instalarla; después, a los 30 días de «Ya lo he
+enviado». Desde Ajustes › Datos del reloj se puede abrir en cualquier momento.
+
 ## Dónde van los datos
 
 - **Primero, al propio móvil** (almacenamiento del navegador). La app funciona sin conexión.

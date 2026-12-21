@@ -1,6 +1,6 @@
 /* Guarda la app en el móvil para que abra sin conexión. Nunca guarda ni toca los envíos a
  * Google (solo responde a peticiones GET de esta misma web). */
-const CACHE = 'diario-v1.5.0';
+const CACHE = 'diario-v1.6.0';
 const ARCHIVOS = ['./', './index.html', './app.js', './estilo.css', './manifest.webmanifest',
   './icono-192.png', './icono-512.png'];
 
