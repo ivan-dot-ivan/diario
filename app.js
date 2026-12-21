@@ -8,7 +8,7 @@
  */
 'use strict';
 
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const K = { entradas: 'diario.entradas.v1', ajustes: 'diario.ajustes.v1' };
 
 // ---------------------------------------------------------------- almacenamiento
@@ -235,6 +235,8 @@ function pintar(ruta) {
     if (e) return pintarFormulario(e.tipo, e);
   }
   if (nombre === 'historial') return pintarHistorial();
+  if (nombre === 'datos') return pintarDatos(arg);
+  if (nombre === 'medico') return pintarMedico();
   if (nombre === 'ajustes') return pintarAjustes();
   return pintarInicio();
 }
@@ -299,17 +301,18 @@ function pintarInicio() {
     <div class="rejilla">
       ${['cefalea', 'deposicion', 'toma', 'comida', 'peso'].map(t =>
         `<button class="boton-grande" data-nuevo="${t}"><span>${FORMULARIOS[t].icono}</span>${FORMULARIOS[t].titulo}</button>`).join('')}
-      <button class="boton-grande" id="ir-historial"><span>📅</span>Historial</button>
+      <button class="boton-grande" id="ir-datos"><span>📊</span>Mis datos</button>
     </div>
     <h2>Hoy</h2>
     ${deHoy.length ? `<ul class="lista">${deHoy.map(itemLista).join('')}</ul>` : '<p class="suave">Nada apuntado todavía.</p>'}
-    <div class="pie"><button class="btn" id="ir-ajustes2">Ajustes</button></div>
+    <div class="pie"><button class="btn" id="ir-historial">📅 Historial</button><button class="btn" id="ir-ajustes2">Ajustes</button></div>
   `, false);
   document.getElementById('parte').addEventListener('click', () =>
     ir(parte ? 'editar/' + parte.id : 'nuevo/noche'));
   $vista.querySelectorAll('[data-nuevo]').forEach(b => b.addEventListener('click', () => ir('nuevo/' + b.dataset.nuevo)));
   $vista.querySelectorAll('[data-hinchazon]').forEach(b => b.addEventListener('click', () => apuntarHinchazon(Number(b.dataset.hinchazon), b.textContent)));
   document.getElementById('ir-historial').addEventListener('click', () => ir('historial'));
+  document.getElementById('ir-datos').addEventListener('click', () => ir('datos'));
   document.getElementById('ir-ajustes2').addEventListener('click', () => ir('ajustes'));
   const a = document.getElementById('ir-ajustes');
   if (a) a.addEventListener('click', () => ir('ajustes'));
@@ -484,6 +487,172 @@ function pintarHistorial() {
     `<h2>${esc(fechaBonita(f))}</h2><ul class="lista">${porDia[f].sort((a, b) => horaDe(a).localeCompare(horaDe(b))).map(itemLista).join('')}</ul>`
   ).join('') : '<p class="suave">Todavía no hay nada.</p>');
   enlazarLista();
+}
+
+// ---------------------------------------------------------------- mis datos
+// Todo se calcula en el móvil con lo apuntado aquí: no se pide nada a ningún servidor.
+// Frases neutras, sin alarmas: es para ver patrones, no para vigilarse.
+
+const sumarDias = (f, n) => { const [a, m, d] = f.split('-').map(Number); return fechaLocal(new Date(a, m - 1, d + n)); };
+const rango = (desde, hasta) => { const r = []; for (let f = desde; f <= hasta; f = sumarDias(f, 1)) r.push(f); return r; };
+const media = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+const coma = (x, dec = 1) => x == null ? '–' : (Math.round(x * 10 ** dec) / 10 ** dec).toLocaleString('es-ES');
+const num = v => typeof v === 'number' && !isNaN(v);
+
+/** Lo de cada día en un solo objeto: parte, cabeza, tripa, rescate, deposiciones, comidas. */
+function porDia() {
+  const dias = {};
+  const dia = f => (dias[f] = dias[f] || { cabeza: false, cabezaMax: null, tripa: null, hinchazon: 0, hinchazonMax: 0, rescate: [], depos: [], comidas: [] });
+  for (const e of vivas()) {
+    const d = e.datos, x = dia(e.fecha);
+    if (e.tipo === 'noche') {
+      x.parte = d;
+      if (d.cefalea === 'si') { x.cabeza = true; if (num(d.cefalea_max)) x.cabezaMax = Math.max(x.cabezaMax ?? 0, d.cefalea_max); }
+      if (num(d.tripa)) x.tripa = d.tripa;
+    } else if (e.tipo === 'cefalea') {
+      x.cabeza = true;
+      if (num(d.intensidad)) x.cabezaMax = Math.max(x.cabezaMax ?? 0, d.intensidad);
+      (d.toma || []).forEach(m => x.rescate.push(m));
+    } else if (e.tipo === 'toma') {
+      (d.medicamento && d.medicamento.length ? d.medicamento : ['sin nombre']).forEach(m => x.rescate.push(m));
+    } else if (e.tipo === 'hinchazon') {
+      x.hinchazon++; if (num(d.intensidad)) x.hinchazonMax = Math.max(x.hinchazonMax, d.intensidad);
+    } else if (e.tipo === 'deposicion') {
+      x.depos.push(d);
+    } else if (e.tipo === 'comida') {
+      x.comidas.push(d);
+    }
+  }
+  return dias;
+}
+const tripaDia = x => !!x && ((x.tripa ?? 0) >= 2 || x.hinchazonMax >= 2);
+
+function cifras(dias, fechas) {
+  const xs = fechas.map(f => dias[f]).filter(Boolean);
+  const partes = xs.filter(x => x.parte).map(x => x.parte);
+  return {
+    partes: partes.length,
+    dolor: media(partes.map(p => p.dolor).filter(num)),
+    dolorMax: Math.max(...partes.map(p => p.dolor).filter(num), -1),
+    duermeBien: partes.filter(p => num(p.sueno) && p.sueno >= 4).length,
+    conSueno: partes.filter(p => num(p.sueno)).length,
+    animo: media(partes.map(p => p.animo).filter(num)),
+    cabeza: xs.filter(x => x.cabeza).length,
+    cabezaMax: media(xs.filter(x => x.cabeza && num(x.cabezaMax)).map(x => x.cabezaMax)),
+    tripa: xs.filter(tripaDia).length,
+    hinchazon: xs.filter(x => x.hinchazon).length,
+    rescate: xs.filter(x => x.rescate.length).length,
+    meds: xs.flatMap(x => x.rescate),
+    depos: xs.flatMap(x => x.depos),
+    malas: xs.flatMap(x => x.comidas).filter(c => c.reaccion === 'moderada' || c.reaccion === 'fuerte'),
+  };
+}
+
+function comparar(ahora, antes, mejorSiSube) {
+  if (antes == null || ahora == null) return '';
+  const dif = ahora - antes;
+  if (Math.abs(dif) < 0.5) return ', como la semana pasada';
+  return (dif > 0) === mejorSiSube ? ', mejor que la semana pasada' : ', algo peor que la semana pasada';
+}
+
+function frasesSemana(dias) {
+  const h = hoy();
+  const esta = cifras(dias, rango(sumarDias(h, -6), h));
+  const antes = cifras(dias, rango(sumarDias(h, -13), sumarDias(h, -7)));
+  const hayAntes = antes.partes >= 3;
+  const f = [];
+  if (!esta.partes && !esta.cabeza && !esta.depos.length) return ['Esta semana todavía no hay nada apuntado.'];
+  f.push(`Has hecho el parte de la noche <b>${esta.partes} de 7 días</b>.`);
+  if (esta.conSueno) f.push(`Dormiste bien o muy bien <b>${esta.duermeBien} de ${esta.conSueno} noches</b>` +
+    (hayAntes && antes.conSueno ? comparar(esta.duermeBien / esta.conSueno * 7, antes.duermeBien / antes.conSueno * 7, true) : '') + '.');
+  if (esta.dolor != null) f.push(`Dolor general de media <b>${coma(esta.dolor)} sobre 10</b>` +
+    (hayAntes ? comparar(esta.dolor, antes.dolor, false) : '') + '.');
+  f.push(esta.cabeza
+    ? `Dolor de cabeza <b>${esta.cabeza} ${esta.cabeza === 1 ? 'día' : 'días'}</b>` + (hayAntes ? ` (la semana pasada, ${antes.cabeza})` : '') + '.'
+    : 'Ningún día con dolor de cabeza.');
+  if (esta.tripa || esta.hinchazon) f.push(`La tripa: ${esta.tripa} ${esta.tripa === 1 ? 'día' : 'días'} con molestias moderadas o fuertes` +
+    (esta.hinchazon ? ` y hinchazón ${esta.hinchazon} ${esta.hinchazon === 1 ? 'día' : 'días'}` : '') + '.');
+  if (esta.malas.length) f.push(`Lo que te sentó regular o mal: ${[...new Set(esta.malas.map(c => c.alimento).filter(Boolean))].map(a => `<mark>${esc(a)}</mark>`).join(', ')}.`);
+  return f;
+}
+
+function htmlCalendario(dias, mes) {
+  const [a, m] = mes.split('-').map(Number);
+  const primero = new Date(a, m - 1, 1), ultimo = new Date(a, m, 0).getDate();
+  const hueco = (primero.getDay() + 6) % 7;
+  let celdas = '<span></span>'.repeat(hueco);
+  for (let d = 1; d <= ultimo; d++) {
+    const f = `${a}-${dos(m)}-${dos(d)}`, x = dias[f];
+    const marcas = (x && x.cabeza ? '<i class="pt cab"></i>' : '') + (tripaDia(x) ? '<i class="pt tri"></i>' : '') +
+      (x && x.rescate.length ? '<i class="pt res"></i>' : '');
+    celdas += `<span class="dia${f === hoy() ? ' hoy' : ''}${x && x.parte ? ' con-parte' : ''}">${d}<span class="pts">${marcas}</span></span>`;
+  }
+  const mesesCon = Object.keys(dias).map(f => f.slice(0, 7));
+  const anterior = sumarDias(`${mes}-01`, -1).slice(0, 7), siguiente = sumarDias(`${mes}-01`, 32).slice(0, 7);
+  return `
+    <div class="caja calendario">
+      <div class="cal-cab">
+        <button class="btn mini" data-mes="${anterior}" ${mesesCon.some(x => x <= anterior) ? '' : 'disabled'} aria-label="Mes anterior">‹</button>
+        <b>${MESES[m - 1][0].toUpperCase() + MESES[m - 1].slice(1)} ${a}</b>
+        <button class="btn mini" data-mes="${siguiente}" ${siguiente <= hoy().slice(0, 7) ? '' : 'disabled'} aria-label="Mes siguiente">›</button>
+      </div>
+      <div class="cal-sem"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+      <div class="cal-dias">${celdas}</div>
+      <div class="leyenda"><span><i class="pt cab"></i> cabeza</span><span><i class="pt tri"></i> tripa (moderada o más)</span><span><i class="pt res"></i> tomó algo</span><span><b class="con-parte-muestra"></b> parte hecho</span></div>
+    </div>`;
+}
+
+function pintarDatos(mes) {
+  const dias = porDia();
+  mes = /^\d{4}-\d{2}$/.test(mes || '') ? mes : hoy().slice(0, 7);
+  const delMes = cifras(dias, rango(`${mes}-01`, sumarDias(sumarDias(`${mes}-01`, 32).slice(0, 7) + '-01', -1)));
+  pantalla('Mis datos', `
+    <div class="caja resumen">
+      <p class="res-tit">Tu semana</p>
+      ${frasesSemana(dias).map(t => `<p>${t}</p>`).join('')}
+    </div>
+    <h2>El mes</h2>
+    ${htmlCalendario(dias, mes)}
+    <div class="cifras">
+      <div><small>Días con cabeza</small><b>${delMes.cabeza}</b></div>
+      <div><small>Días que tomó algo</small><b>${delMes.rescate}</b></div>
+      <div><small>Días con tripa</small><b>${delMes.tripa}</b></div>
+    </div>
+    <button class="btn ancho" id="ir-medico">📋 Para el médico · últimos 30 días</button>
+  `);
+  $vista.querySelectorAll('[data-mes]').forEach(b => b.addEventListener('click', () => ir('datos/' + b.dataset.mes, true)));
+  document.getElementById('ir-medico').addEventListener('click', () => ir('medico'));
+}
+
+function pintarMedico() {
+  const h = hoy(), dias = porDia();
+  // Si el Diario empezó hace menos de 30 días, cuenta desde el primer día apuntado.
+  const primero = Object.keys(dias).sort()[0] || h;
+  const desde = primero > sumarDias(h, -29) ? primero : sumarDias(h, -29);
+  const total = rango(desde, h).length;
+  const c = cifras(dias, rango(desde, h));
+  const cuenta = xs => Object.entries(xs.reduce((o, k) => (o[k] = (o[k] || 0) + 1, o), {})).sort((a, b) => b[1] - a[1]);
+  const bristol = cuenta(c.depos.map(d => d.bristol).filter(num)).sort((a, b) => a[0] - b[0]);
+  const fila = (k, v) => `<tr><th>${k}</th><td>${v}</td></tr>`;
+  const desdeTxt = `${Number(desde.slice(8))} de ${MESES[Number(desde.slice(5, 7)) - 1]}`;
+  const hastaTxt = `${Number(h.slice(8))} de ${MESES[Number(h.slice(5, 7)) - 1]}`;
+  pantalla('Para el médico', `
+    <p class="suave">Del ${desdeTxt} al ${hastaTxt}, con lo apuntado en el Diario.</p>
+    <table class="informe">
+      ${fila('Partes de la noche', `${c.partes} de ${total} días`)}
+      ${fila('Dolor general', c.dolor == null ? '–' : `media ${coma(c.dolor)}/10 · máximo ${c.dolorMax}/10`)}
+      ${fila('Días con dolor de cabeza', c.cabeza + (c.cabezaMax != null ? ` · intensidad media ${coma(c.cabezaMax)}/10` : ''))}
+      ${fila('Días que tomó medicación puntual', c.rescate)}
+      ${c.meds.length ? fila('Qué tomó', cuenta(c.meds).map(([k, n]) => `${esc(k)} (${n})`).join(', ')) : ''}
+      ${fila('Sueño', c.conSueno ? `bien o muy bien ${c.duermeBien} de ${c.conSueno} noches` : '–')}
+      ${fila('Ánimo', c.animo == null ? '–' : `media ${coma(c.animo)} (1 muy bajo, 5 muy bueno)`)}
+      ${fila('Días con tripa moderada o fuerte', c.tripa)}
+      ${fila('Días con hinchazón', c.hinchazon)}
+      ${fila('Deposiciones', c.depos.length ? `${c.depos.length} · Bristol: ${bristol.map(([k, n]) => `tipo ${k} (${n})`).join(', ')}` : '–')}
+      ${c.malas.length ? fila('Comidas que sentaron regular o mal', [...new Set(c.malas.map(x => x.alimento).filter(Boolean))].map(esc).join(', ')) : ''}
+    </table>
+    <p class="suave">Para enseñarlo en la consulta, basta con una captura de pantalla.</p>
+  `);
 }
 
 // ---------------------------------------------------------------- ajustes

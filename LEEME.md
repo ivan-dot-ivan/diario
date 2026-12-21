@@ -4,6 +4,10 @@ App web sencilla para apuntar cada día lo que ninguna otra app registra bien: u
 noche de 30 segundos, los dolores de cabeza con lo que se tomó y si alivió, las deposiciones
 (escala de Bristol), las tomas puntuales de medicación, la hinchazón con un toque, las comidas con cómo sentaron y el peso.
 
+En «Mis datos» se ve, calculado en el propio móvil con lo apuntado: un resumen escrito de la
+semana comparada con la anterior, el calendario del mes (cabeza, tripa y tomas) y una hoja
+«Para el médico» con los últimos 30 días.
+
 ## Dónde van los datos
 
 - **Primero, al propio móvil** (almacenamiento del navegador). La app funciona sin conexión.
