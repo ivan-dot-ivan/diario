@@ -124,3 +124,71 @@ function enlaceParaElMovil() {
   carpeta.createFile('enlace-diario.txt', enlace + '\n', MimeType.PLAIN_TEXT);
   Logger.log(enlace);
 }
+
+// ---------------------------------------------------------------- recordatorio de la noche
+// Cada noche, a la hora de abajo, mira si ese día ya hay parte de la noche en el Drive. Si
+// no lo hay, manda un correo a la propia cuenta («Te falta el parte de la noche») con un
+// botón que abre la app. El correo no lleva ningún dato. Se activa una vez con
+// instalarRecordatorio() y se quita con quitarRecordatorio().
+var HORA_RECORDATORIO = 22;   // 22:30, hora de Madrid
+var MINUTO_RECORDATORIO = 30;
+var ZONA = 'Europe/Madrid';
+
+function instalarRecordatorio() {
+  quitarRecordatorio();
+  ScriptApp.newTrigger('recordatorio').timeBased().everyDays(1)
+    .atHour(HORA_RECORDATORIO).nearMinute(MINUTO_RECORDATORIO).inTimezone(ZONA).create();
+  Logger.log('Recordatorio activado: cada día hacia las ' + HORA_RECORDATORIO + ':' + MINUTO_RECORDATORIO +
+    ' (Google lo lanza dentro de ese cuarto de hora), solo si falta el parte.');
+}
+
+function quitarRecordatorio() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'recordatorio') ScriptApp.deleteTrigger(t);
+  });
+}
+
+function recordatorio() {
+  var hoy = Utilities.formatDate(new Date(), ZONA, 'yyyy-MM-dd');
+  if (hayParte(hoy)) return;
+  enviarRecordatorio(false);
+}
+
+/** Manda el correo ahora, haya parte o no, para ver cómo llega. */
+function probarRecordatorio() {
+  enviarRecordatorio(true);
+  Logger.log('Correo de prueba enviado a tu propia cuenta.');
+}
+
+function hayParte(dia) {
+  var it = carpetaDestino().getFilesByName('diario-' + dia.slice(0, 7) + '.jsonl');
+  if (!it.hasNext()) return false;
+  var ultimo = {};
+  it.next().getBlob().getDataAsString('UTF-8').split('\n').forEach(function (l) {
+    if (!l.trim()) return;
+    try {
+      var o = JSON.parse(l);
+      if (o && o.id && (!ultimo[o.id] || String(o.editado || '') >= String(ultimo[o.id].editado || ''))) ultimo[o.id] = o;
+    } catch (x) {}
+  });
+  return Object.keys(ultimo).some(function (k) {
+    var o = ultimo[k];
+    return o.tipo === 'noche' && o.fecha === dia && !o.borrado;
+  });
+}
+
+function enviarRecordatorio(prueba) {
+  var html =
+    '<div style="font-family:Arial,sans-serif;font-size:16px;color:#1f2a28">' +
+    '<p>Hoy aún no has hecho el parte de la noche. Son 30 segundos.</p>' +
+    '<p><a href="' + APP + '" style="display:inline-block;background:#c8693a;color:#fff;text-decoration:none;' +
+    'padding:14px 22px;border-radius:12px;font-weight:bold">🌙 Abrir el Diario</a></p>' +
+    '<p style="color:#5f6b68;font-size:13px">Si ya lo has hecho, ignora este correo.</p></div>';
+  MailApp.sendEmail({
+    to: Session.getEffectiveUser().getEmail(),
+    subject: (prueba ? '(Prueba) ' : '') + '🌙 Te falta el parte de la noche',
+    htmlBody: html,
+    body: 'Hoy aún no has hecho el parte de la noche: ' + APP,
+    name: 'Diario',
+  });
+}

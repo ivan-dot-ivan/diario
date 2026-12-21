@@ -8,7 +8,7 @@
  */
 'use strict';
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const K = { entradas: 'diario.entradas.v1', ajustes: 'diario.ajustes.v1' };
 
 // ---------------------------------------------------------------- almacenamiento
@@ -136,14 +136,11 @@ const FORMULARIOS = {
     ],
   },
   comida: {
-    titulo: 'Prueba de comida', icono: '🍽️',
+    titulo: 'Comida', icono: '🍽️',
     campos: [
       { id: 'fecha', tipo: 'fecha', etiqueta: 'Día' },
       { id: 'hora', tipo: 'hora', etiqueta: 'Hora' },
-      { id: 'alimento', tipo: 'texto', etiqueta: 'Qué probaste', corto: true },
-      { id: 'grupo', tipo: 'unica', etiqueta: 'Grupo FODMAP', opcional: true,
-        opciones: [['fructanos', 'Fructanos'], ['gos', 'GOS'], ['lactosa', 'Lactosa'], ['fructosa', 'Fructosa'],
-          ['sorbitol', 'Sorbitol'], ['manitol', 'Manitol'], ['nose', 'No sé']] },
+      { id: 'alimento', tipo: 'texto', etiqueta: 'Qué comiste', corto: true },
       { id: 'cantidad', tipo: 'unica', etiqueta: 'Cantidad', opcional: true,
         opciones: [['poca', 'Poca'], ['media', 'Media'], ['mucha', 'Mucha']] },
       { id: 'reaccion', tipo: 'unica', etiqueta: 'Cómo te sentó (en las 24 h siguientes)', opcional: true,
@@ -260,7 +257,7 @@ function resumen(e) {
     case 'cefalea': return `Dolor de cabeza ${d.intensidad ?? ''}/10` + (d.toma && d.toma.length ? ` · tomó ${d.toma.join(', ')}` : '');
     case 'deposicion': return `Deposición · Bristol ${d.bristol ?? '–'}` + (d.extras && d.extras.includes('dolor') ? ' · con dolor' : '');
     case 'toma': return `Tomó ${(d.medicamento || []).join(', ') || '–'}` + (d.dosis ? ` (${d.dosis})` : '');
-    case 'comida': return `Probó ${d.alimento || '–'}` + (d.reaccion ? ` · ${etiquetaDe(FORMULARIOS.comida.campos.find(c => c.id === 'reaccion'), d.reaccion).toLowerCase()}` : '');
+    case 'comida': return `Comió ${d.alimento || '–'}` + (d.reaccion ? ` · ${etiquetaDe(FORMULARIOS.comida.campos.find(c => c.id === 'reaccion'), d.reaccion).toLowerCase()}` : '');
     case 'hinchazon': return `Hinchazón ${etiquetaDe(FORMULARIOS.hinchazon.campos.find(c => c.id === 'intensidad'), d.intensidad).toString().toLowerCase()}`;
     case 'peso': return `Peso ${d.kg == null ? '–' : String(d.kg).replace('.', ',')} kg`;
     default: return e.tipo;

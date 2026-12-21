@@ -2,7 +2,7 @@
 
 App web sencilla para apuntar cada día lo que ninguna otra app registra bien: un parte de la
 noche de 30 segundos, los dolores de cabeza con lo que se tomó y si alivió, las deposiciones
-(escala de Bristol), las tomas puntuales de medicación, las pruebas de comida (FODMAP) y el peso.
+(escala de Bristol), las tomas puntuales de medicación, la hinchazón con un toque, las comidas con cómo sentaron y el peso.
 
 ## Dónde van los datos
 
@@ -34,8 +34,15 @@ implementaciones (la URL no cambia).
 
 ## Recordatorio
 
-Una app web no puede programar avisos sin un servidor de notificaciones. Para el parte de la
-noche, una alarma diaria del reloj del móvil con la etiqueta «Diario» cumple la misma función.
+Una app web no puede mandar notificaciones sin un servidor de avisos, así que lo hace el propio
+script: cada noche, hacia las 22:30 (hora de Madrid), mira si ese día ya hay parte de la noche y,
+si falta, manda un correo a la misma cuenta con un botón que abre la app. Gmail lo enseña como
+notificación en el móvil. El correo no lleva ningún dato.
+
+- Activarlo: ejecutar `instalarRecordatorio` (pide el permiso de enviar correo).
+- Ver cómo llega: `probarRecordatorio`. Quitarlo: `quitarRecordatorio`.
+- La hora se cambia en `HORA_RECORDATORIO` y `MINUTO_RECORDATORIO`, y después se vuelve a
+  ejecutar `instalarRecordatorio`.
 
 ## Desarrollo
 
