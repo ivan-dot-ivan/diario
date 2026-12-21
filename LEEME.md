@@ -8,6 +8,11 @@ En «Mis datos» se ve, calculado en el propio móvil con lo apuntado: un resume
 semana comparada con la anterior, el calendario del mes (cabeza, tripa y tomas) y una hoja
 «Para el médico» con los últimos 30 días.
 
+Para que los datos sirvan para buscar patrones, la app pregunta lo que suele quedarse en blanco:
+«¿Qué tal te sentó?» en el inicio para las comidas sin respuesta (a las 2 horas, con un toque),
+la medicación de cada día dentro del propio parte si la lista está vacía (o «No tomo nada a
+diario») y «¿Para qué?» cuando una toma se marca como «Otro».
+
 ## Dónde van los datos
 
 - **Primero, al propio móvil** (almacenamiento del navegador). La app funciona sin conexión.

@@ -149,6 +149,18 @@ p { margin: 8px 0; }
 .boton-grande .ic { color: var(--ci); width: 28px; height: 28px; }
 .boton-grande:active, .principal:active { transform: scale(.98); }
 
+.pregunta { margin-top: 12px; background: var(--cf); color: var(--ct); border-radius: 22px; padding: 12px; }
+.pregunta-botones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.pregunta button {
+  border: 0; background: var(--tarjeta); color: var(--ct); border-radius: 14px; padding: 12px 2px;
+  font: inherit; font-size: 15px; font-weight: 650; cursor: pointer;
+}
+.pregunta .reac-nada { box-shadow: inset 0 -3px 0 #3E9C7A; }
+.pregunta .reac-leve { box-shadow: inset 0 -3px 0 #D9B44A; }
+.pregunta .reac-moderada { box-shadow: inset 0 -3px 0 #E08A4C; }
+.pregunta .reac-fuerte { box-shadow: inset 0 -3px 0 #C9503C; }
+@media (prefers-color-scheme: dark) { .pregunta { border: 1px solid var(--linea); } .pregunta button { background: #2A2F4A; } }
+
 /* Listas */
 .lista { list-style: none; padding: 0; margin: 0; }
 .lista li {

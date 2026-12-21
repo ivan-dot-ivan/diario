@@ -8,7 +8,7 @@
  */
 'use strict';
 
-const VERSION = '1.4.0';
+const VERSION = '1.5.0';
 const K = { entradas: 'diario.entradas.v1', ajustes: 'diario.ajustes.v1' };
 
 // Iconos de línea de Tabler Icons (MIT, © Paweł Kuna, https://tabler.io/icons).
@@ -155,6 +155,7 @@ const FORMULARIOS = {
       { id: 'dosis', tipo: 'texto', etiqueta: 'Dosis', opcional: true, corto: true, ayuda: 'Por ejemplo, 1 comprimido o 600 mg.' },
       { id: 'motivo', tipo: 'unica', etiqueta: 'Por qué',
         opciones: [['cabeza', 'Dolor de cabeza'], ['tripa', 'Tripa'], ['otro_dolor', 'Otro dolor'], ['otro', 'Otro']] },
+      { id: 'para_que', tipo: 'texto', etiqueta: '¿Para qué?', opcional: true, corto: true, si: d => d.motivo === 'otro' },
       { id: 'nota', tipo: 'texto', etiqueta: 'Algo más', opcional: true },
     ],
   },
@@ -355,6 +356,7 @@ function pintarInicio() {
         `<span class="nivel-txt">${txt}</span></button>`).join('')}
       </div>
     </div>
+    ${htmlSinReaccion()}
     <div class="rejilla">
       ${['cefalea', 'deposicion', 'toma', 'comida', 'peso'].map(t =>
         `<button class="boton-grande cat-${t}" data-nuevo="${t}">${icono(FORMULARIOS[t].icono)}${FORMULARIOS[t].titulo}</button>`).join('')}
@@ -368,9 +370,37 @@ function pintarInicio() {
   $vista.querySelectorAll('[data-nuevo]').forEach(b => b.addEventListener('click', () => ir('nuevo/' + b.dataset.nuevo)));
   $vista.querySelectorAll('[data-hinchazon]').forEach(b => b.addEventListener('click', () => apuntarHinchazon(Number(b.dataset.hinchazon), b.querySelector('.nivel-txt').textContent)));
   document.getElementById('ir-datos').addEventListener('click', () => ir('datos'));
+  $vista.querySelectorAll('[data-reaccion]').forEach(b => b.addEventListener('click', () => {
+    const e = entradas.find(x => x.id === b.dataset.id);
+    if (!e) return;
+    if (navigator.vibrate) navigator.vibrate(40);
+    guardarEntrada('comida', Object.assign({}, e.datos, { reaccion: b.dataset.reaccion }), e);
+    avisar(b.dataset.reaccion === 'nada' ? '✓ Apuntado: te sentó bien'
+      : '✓ Apuntado. Si quieres, toca la comida en «Hoy» o en Historial para decir qué notaste');
+    pintarInicio();
+  }));
   const a = document.getElementById('ir-ajustes');
   if (a) a.addEventListener('click', () => ir('ajustes'));
   enlazarLista();
+}
+
+// Comidas de los últimos 3 días a las que les falta «cómo te sentó», pasadas 2 horas.
+// Se pregunta de una en una, la más antigua primero, y se contesta con un toque.
+function htmlSinReaccion() {
+  const limite = sumarDias(hoy(), -3);
+  const pend = vivas().filter(e => e.tipo === 'comida' && !e.datos.reaccion && e.datos.fecha >= limite &&
+    Date.now() - new Date(e.creado).getTime() > 2 * 3600e3)
+    .sort((a, b) => (a.datos.fecha + horaDe(a)).localeCompare(b.datos.fecha + horaDe(b)));
+  if (!pend.length) return '';
+  const e = pend[0];
+  const cuando = e.datos.fecha === hoy() ? 'hoy' : e.datos.fecha === sumarDias(hoy(), -1) ? 'ayer' : fechaBonita(e.datos.fecha).toLowerCase();
+  const que = (e.datos.alimento || '').length > 60 ? e.datos.alimento.slice(0, 57) + '…' : (e.datos.alimento || 'lo que comiste');
+  const ops = FORMULARIOS.comida.campos.find(c => c.id === 'reaccion').opciones;
+  return `<div class="pregunta cat-comida">
+    <p class="rapido-tit">${icono('comida')}<span><b>¿Qué tal te sentó?</b><small>${esc(que)} · ${esc(cuando)}${pend.length > 1 ? ` · y ${pend.length - 1} más` : ''}</small></span></p>
+    <div class="pregunta-botones">${ops.map(([v, txt]) =>
+      `<button data-reaccion="${v}" data-id="${e.id}" class="reac-${v}">${txt}</button>`).join('')}</div>
+  </div>`;
 }
 
 // Hinchazón con un solo toque: se guarda al momento con la hora de ahora. Para corregirla o
@@ -429,7 +459,12 @@ function htmlCampo(c, d) {
       // Lo ya marcado se enseña aunque se haya quitado de la lista en Ajustes.
       const todas = Array.from(new Set([...(lista || []), ...(v || [])]));
       if (!todas.length) {
-        if (c.tipo === 'meds') return '';
+        if (c.tipo === 'meds') {
+          if (ajustes.sinDiaria) return '';
+          return `<div class="campo"><span class="etiqueta">Medicación de cada día</span><p class="ayuda">Si tomas algo todos los días, escríbelo una vez: se queda guardado y desde mañana solo tendrás que marcarlo.</p>` +
+            `<input type="text" data-otro="${c.id}" placeholder="Por ejemplo, el nombre y la dosis" maxlength="80">` +
+            `<p></p><button type="button" class="op" id="sin-diaria">No tomo nada a diario</button></div>`;
+        }
         return `<div class="campo">${cab}<input type="text" data-otro="${c.id}" placeholder="Escribe qué" maxlength="80"><p class="suave">Puedes guardar tu lista en Ajustes para elegirla con un toque.</p></div>`;
       }
       return `<div class="campo">${cab}<div class="opciones">${todas.map(m =>
@@ -494,6 +529,13 @@ function pintarFormulario(tipo, existente) {
       if (i >= 0) lista.splice(i, 1); else lista.push(b.dataset.valor);
       dibujar();
     }));
+    const sinDiaria = document.getElementById('sin-diaria');
+    if (sinDiaria) sinDiaria.addEventListener('click', () => {
+      leerTextos();
+      ajustes.sinDiaria = true; guardarAjustes();
+      avisar('Entendido: no se volverá a preguntar. Si empiezas algo, añádelo en Ajustes.');
+      dibujar();
+    });
     document.getElementById('guardar').addEventListener('click', () => {
       leerTextos();
       const faltan = f.campos.filter(c => (!c.si || c.si(d)) && !c.opcional && c.tipo !== 'meds' &&
@@ -502,6 +544,12 @@ function pintarFormulario(tipo, existente) {
       for (const c of f.campos) if (c.tipo === 'numero' && d[c.id] != null && (d[c.id] < c.min || d[c.id] > c.max)) { avisar('Revisa: ' + c.etiqueta.toLowerCase()); return; }
       // Lo que ya no se enseña (por una respuesta que cambió) no se guarda.
       for (const c of f.campos) if (c.si && !c.si(d)) delete d[c.id];
+      // Lo escrito como medicación diaria pasa a la lista de Ajustes para marcarlo con un toque.
+      if (tipo === 'noche') {
+        const nuevas = (d.meds || []).filter(m => !(ajustes.diarios || []).includes(m));
+        if (nuevas.length) { ajustes.diarios = [...(ajustes.diarios || []), ...nuevas]; ajustes.sinDiaria = false; guardarAjustes(); }
+        if (!(ajustes.diarios || []).length && ajustes.sinDiaria) d.sin_diaria = true;
+      }
       guardarEntrada(tipo, d, existente);
       avisar(existente ? 'Guardado' : 'Apuntado ✓');
       history.back();
