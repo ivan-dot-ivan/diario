@@ -8,7 +8,7 @@
  */
 'use strict';
 
-const VERSION = '1.6.0';
+const VERSION = '1.7.0';
 const K = { entradas: 'diario.entradas.v1', ajustes: 'diario.ajustes.v1' };
 
 // Iconos de línea de Tabler Icons (MIT, © Paweł Kuna, https://tabler.io/icons).
@@ -511,7 +511,7 @@ function htmlCampo(c, d) {
       }
       return `<div class="campo">${cab}<div class="opciones">${todas.map(m =>
         `<button type="button" class="op" data-multi="${c.id}" data-valor="${esc(m)}" aria-pressed="${(v || []).includes(m)}">${esc(m)}</button>`).join('')}</div>` +
-        (c.tipo === 'rescate' ? `<p></p><input type="text" data-otro="${c.id}" placeholder="Otra cosa (escribe y pulsa Guardar)" maxlength="80">` : '') + '</div>';
+        `<p></p><input type="text" data-otro="${c.id}" placeholder="${c.tipo === 'meds' ? 'Añadir otra de cada día' : 'Otra cosa (escribe y pulsa Guardar)'}" maxlength="80"></div>`;
     }
     case 'bristol':
       return `<div class="campo">${cab}<div class="bristol">${BRISTOL.map(([n, txt]) =>
